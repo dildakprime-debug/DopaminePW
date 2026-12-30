@@ -7,12 +7,6 @@ Dopamine.ipa: build/Build/Products/Debug-iphoneos/Dopamine.app
 	xattr -rc build/Build/Products/Debug-iphoneos/Dopamine.app
 	ldid -SDopamine/Dopamine.entitlements build/Build/Products/Debug-iphoneos/Dopamine.app/Dopamine
 	ldid -s build/Build/Products/Debug-iphoneos/Dopamine.app
-	# ldid -s re-signs every Mach-O resource by content, changing the exact
-	# size/SHA256 that DOBootstrapper's sileo_binary_state validates. Restore the
-	# pristine Sileo binaries so the bundled patch validates (TrollStore ignores
-	# the resulting CodeResources resource-seal mismatch).
-	cp Dopamine/Resources/sileo-persona-fixed.bin build/Build/Products/Debug-iphoneos/Dopamine.app/sileo-persona-fixed.bin
-	cp Dopamine/Resources/giveMeRoot-sileo-fixed.bin build/Build/Products/Debug-iphoneos/Dopamine.app/giveMeRoot-sileo-fixed.bin
 	rm -rf Payload Dopamine.ipa
 	mkdir Payload
 	cp -r build/Build/Products/Debug-iphoneos/Dopamine.app Payload/Dopamine.app

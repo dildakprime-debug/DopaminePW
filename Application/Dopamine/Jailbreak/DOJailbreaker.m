@@ -368,31 +368,13 @@ static BOOL LabCredCapture(uint64_t ucred, LabCredSnapshot *out)
     kwrite32(ucred + koffsetof(ucred, svgid), 0);
     kwrite32(ucred + koffsetof(ucred, groups), 0);
     
-    // Clear P_SUGID so the kernel stops treating the proc as setuid-elevated
-    // (matches jbdomain_systemwide.c). The old mask kept only P_SUGID and wiped
-    // every other proc flag.
+    // Add P_SUGID
     uint32_t flag = kread32(proc + koffsetof(proc, flag));
     if ((flag & P_SUGID) != 0) {
-        flag &= ~P_SUGID;
+        flag &= P_SUGID;
         kwrite32(proc + koffsetof(proc, flag), flag);
     }
-
-    // Verify the uid write actually landed. On 27.2 the credential lives in the
-    // SMR kauth_cred_table; a physrw write can fail to stick while reads still
-    // work. Read it back and, if it is not zero, retry the same snapshot-covered
-    // credential once before giving up. Only this ucred is touched so the
-    // cleanup restore still covers every edited byte.
-    if (getuid() != 0) {
-        uint32_t rb = kread32(ucred + koffsetof(ucred, uid));
-        printf("CRED_VERIFY uid_readback=%u ucred=%#llx getuid=%d\n", rb, ucred, getuid());
-        kwrite32(ucred + koffsetof(ucred, svuid), 0);
-        kwrite32(ucred + koffsetof(ucred, ruid), 0);
-        kwrite32(ucred + koffsetof(ucred, uid), 0);
-        kwrite32(proc + koffsetof(proc, svuid), 0);
-        uint32_t rb2 = kread32(ucred + koffsetof(ucred, uid));
-        printf("CRED_VERIFY retry uid_readback=%u getuid=%d\n", rb2, getuid());
-    }
-
+    
     if (getuid() != 0) return [NSError errorWithDomain:JBErrorDomain code:JBErrorCodeFailedGetRoot userInfo:@{NSLocalizedDescriptionKey:[NSString stringWithFormat:@"Failed to get root, uid still %d", getuid()]}];
     if (getgid() != 0) return [NSError errorWithDomain:JBErrorDomain code:JBErrorCodeFailedGetRoot userInfo:@{NSLocalizedDescriptionKey:[NSString stringWithFormat:@"Failed to get root, gid still %d", getgid()]}];
     

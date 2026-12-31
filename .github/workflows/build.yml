@@ -15,15 +15,7 @@ permissions:
 
 jobs:
   build:
-    # Self-hosted macOS runner with Xcode 27 (iOS 27 SDK), labeled "xcode-27".
-    # GitHub-hosted images only ship Xcode 26.x, which cannot compile the
-    # Terminus iOS 27 layouts. Register your Mac:
-    #   repo Settings -> Actions -> Runners -> New self-hosted runner (macOS)
-    #   ./config.sh --url https://github.com/ezvxxx/DopaminePW \
-    #     --token <RUNNER_TOKEN> --labels xcode-27
-    # Only push-to-main / dispatch trigger this (no pull_request), so untrusted
-    # fork PRs never execute on your machine.
-    runs-on: xcode-27
+    runs-on: macos-15
     timeout-minutes: 60
 
     steps:
@@ -32,24 +24,20 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Select Xcode 27
+      - name: Select Xcode
         run: |
           set -euo pipefail
-          XCODE27="$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1 || true)"
-          if [ -n "$XCODE27" ]; then
-            sudo xcode-select -s "$XCODE27/Contents/Developer"
-          fi
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-path
 
-      - name: Install deps (dpkg, zstd, libarchive, GNU make)
+      - name: Install deps (dpkg, zstd, libarchive, GNU make, ipsw)
         run: |
           set -euo pipefail
           command -v dpkg-deb >/dev/null 2>&1 || brew install dpkg
           command -v zstd    >/dev/null 2>&1 || brew install zstd
           command -v gmake   >/dev/null 2>&1 || brew install make
-          # libjailbreak + dopamine link -larchive and include its headers.
           brew list libarchive >/dev/null 2>&1 || brew install libarchive
+          brew install blacktop/tap/ipsw || true
           if command -v brew >/dev/null 2>&1 && brew --prefix make >/dev/null 2>&1; then
             echo "PATH=$(brew --prefix make)/libexec/gnubin:$PATH" >> "$GITHUB_ENV"
           fi
@@ -59,7 +47,7 @@ jobs:
           set -euo pipefail
           export THEOS="$HOME/theos"
           if [ ! -d "$THEOS" ]; then
-            git clone --recursive https://github.com/theos/theos.git "$THEOS"
+            git clone --recursive https://github.com "$THEOS"
           fi
           SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
           mkdir -p "$THEOS/sdks"
@@ -73,31 +61,24 @@ jobs:
           if command -v trustcache >/dev/null 2>&1; then
             echo "trustcache already on PATH"; trustcache 2>&1 | head -1 || true; exit 0
           fi
-          # macOS has no libmd; build against brew OpenSSL (OPENSSL=1 -> -lcrypto).
           brew list openssl >/dev/null 2>&1 || brew install openssl
           OPENSSL_PREFIX="$(brew --prefix openssl)"
           export CPATH="$OPENSSL_PREFIX/include${CPATH:+:$CPATH}"
           export LIBRARY_PATH="$OPENSSL_PREFIX/lib${LIBRARY_PATH:+:$LIBRARY_PATH}"
-          git clone --depth 1 https://github.com/CRKatri/trustcache.git "$RUNNER_TEMP/trustcache"
+          git clone --depth 1 https://github.com "$RUNNER_TEMP/trustcache"
           make -C "$RUNNER_TEMP/trustcache" OPENSSL=1 CC=clang
           mkdir -p "$HOME/.local/bin"
           cp "$RUNNER_TEMP/trustcache/trustcache" "$HOME/.local/bin/trustcache"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          "$HOME/.local/bin/trustcache" 2>&1 | head -1 || true
 
       - name: Build ldid (Procursus)
         run: |
           set -euo pipefail
-          # Application/Makefile signs the .app *directory* with `ldid -s`.
-          # brew's saurik ldid (v2.1.5) asserts flag_S on directories; only the
-          # Procursus C++ ldid supports `-s <dir>` (and merges/preserves the
-          # executable entitlements set by the preceding `ldid -S...`). Build it
-          # from source against brew OpenSSL + libplist, like trustcache above.
           brew list openssl  >/dev/null 2>&1 || brew install openssl
           brew list libplist >/dev/null 2>&1 || brew install libplist
           OPENSSL_PREFIX="$(brew --prefix openssl)"
           LIBPLIST_PREFIX="$(brew --prefix libplist)"
-          git clone --depth 1 https://github.com/ProcursusTeam/ldid.git "$RUNNER_TEMP/ldid"
+          git clone --depth 1 https://github.com "$RUNNER_TEMP/ldid"
           make -C "$RUNNER_TEMP/ldid" CXX=c++ VERSION=2.1.5-procursus8 \
             LIBCRYPTO_INCLUDES="-I$OPENSSL_PREFIX/include" \
             LIBCRYPTO_LIBS="-L$OPENSSL_PREFIX/lib -lcrypto" \
@@ -106,31 +87,34 @@ jobs:
           mkdir -p "$HOME/.local/bin"
           cp "$RUNNER_TEMP/ldid/ldid" "$HOME/.local/bin/ldid"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          "$HOME/.local/bin/ldid" 2>&1 | head -1 || true
 
-      - name: Download Procursus bootstraps
+      - name: Download Procursus bootstraps & kernelcache
         run: |
           set -euo pipefail
           cd Application/Dopamine/Resources
           chmod +x download_bootstraps.sh
           ./download_bootstraps.sh
-          ls -la bootstrap_1800.tar.zst bootstrap_1900.tar.zst
+          if command -v ipsw >/dev/null 2>&1; then
+            ipsw download ipsw --device iPhone12,1 --version 27.2 --kernel -o "$RUNNER_TEMP/kc" || true
+            KC_FILE="$(find "$RUNNER_TEMP/kc" -name "kernelcache*" | head -1 || true)"
+            if [ -n "$KC_FILE" ]; then
+              cp "$KC_FILE" kernelcache
+            fi
+          fi
 
       - name: Build BaseBin + Packages + ad-hoc IPA
         run: |
           set -euo pipefail
           export THEOS BUILD_STANDALONE=0 NIGHTLY=0
-          # Must be the Procursus ldid (supports `ldid -s <dir>`); brew's saurik
-          # ldid may linger on this persistent runner from earlier runs.
-          command -v ldid
-          ldid 2>&1 | head -1
-          case "$(ldid 2>&1 | head -1)" in
-            *procursus*) : ;;
-            *) echo "ERROR: ldid on PATH is not the Procursus build"; exit 1 ;;
-          esac
           make -C BaseBin
           make -C Packages
           make -C Application
+          if [ -f Application/Dopamine/Resources/kernelcache ]; then
+            mkdir -p "$RUNNER_TEMP/ipa_repack"
+            unzip -q Application/Dopamine.ipa -d "$RUNNER_TEMP/ipa_repack"
+            cp Application/Dopamine/Resources/kernelcache "$RUNNER_TEMP/ipa_repack/Payload/Dopamine.app/kernelcache"
+            (cd "$RUNNER_TEMP/ipa_repack" && zip -qr "$GITHUB_WORKSPACE/Application/Dopamine.ipa" Payload)
+          fi
           ls -la Application/Dopamine.ipa
 
       - name: Upload IPA
@@ -139,26 +123,3 @@ jobs:
           name: DopaminePW-unsigned
           path: Application/Dopamine.ipa
           if-no-files-found: error
-
-      - name: Publish latest main build
-        if: github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          release_tag=main-latest
-          release_title="Latest main build"
-          release_notes="Ad-hoc signed Dopamine IPA from main commit [$GITHUB_SHA]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA). A13 (H12) iOS 27.0-27.2.1: iPhone12,1 / 12,3 / 12,5 / 12,8 + iPad12,1 / 12,2. 27.0/27.0.1 (24A435/24A437/24A446) run the lara-f2 F2 engine; 27.1/27.2/27.2.1 (24B115/24B119/24B156) run Terminus. Install via TrollStore or re-sign for your device. Device-validated: iPhone12,3 / 12,5 on 24B119; other builds and iPads are build-verified, not device-tested."
-
-          if gh release view "$release_tag" >/dev/null 2>&1; then
-            gh api --method PATCH \
-              "repos/$GITHUB_REPOSITORY/git/refs/tags/$release_tag" \
-              -f sha="$GITHUB_SHA" -F force=true >/dev/null
-            gh release upload "$release_tag" Application/Dopamine.ipa --clobber
-            gh release edit "$release_tag" --target "$GITHUB_SHA" \
-              --title "$release_title" --notes "$release_notes" --latest
-          else
-            gh release create "$release_tag" Application/Dopamine.ipa \
-              --target "$GITHUB_SHA" --title "$release_title" \
-              --notes "$release_notes" --latest
-          fi

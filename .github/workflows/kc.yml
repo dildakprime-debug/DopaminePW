@@ -6,10 +6,15 @@ jobs:
     steps:
       - name: Extract kernelcache
         run: |
-          curl -sL https://github.com | tar xz ipsw
-          ./ipsw extract --kernel "https://ipsw.me/install/iPhone12,1/24B119/"
-          mv */kernelcache.release.iphone12b kernelcache
+          set -euo pipefail
+          URL=$(curl -s https://github.com | grep -oE 'https://[^"]+linux_x86_64\.tar\.gz' | head -1)
+          curl -sL "$URL" | tar xz
+          ./ipsw download ipsw --device iPhone12,1 --build 24B119 --kernel --confirm
+          KC=$(find . -name "kernelcache*" -type f | head -1)
+          cp "$KC" kernelcache
+          ls -lh kernelcache
       - uses: actions/upload-artifact@v4
         with:
           name: kernelcache
           path: kernelcache
+

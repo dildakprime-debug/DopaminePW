@@ -7,9 +7,8 @@ jobs:
       - name: Extract kernelcache
         run: |
           set -euo pipefail
-          URL=$(curl -s https://github.com | grep -oE 'https://[^"]+linux_x86_64\.tar\.gz' | head -1)
-          curl -sL "$URL" | tar xz
-          ./ipsw download ipsw --device iPhone12,1 --build 24B119 --kernel --confirm
+          brew install blacktop/tap/ipsw
+          ipsw download ipsw --device iPhone12,1 --build 24B119 --kernel --confirm
           KC=$(find . -name "kernelcache*" -type f | head -1)
           cp "$KC" kernelcache
           ls -lh kernelcache
@@ -17,4 +16,3 @@ jobs:
         with:
           name: kernelcache
           path: kernelcache
-

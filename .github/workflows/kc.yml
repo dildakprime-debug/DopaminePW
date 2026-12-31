@@ -9,8 +9,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release download -R blacktop/ipsw -p "*linux_x86_64.tar.gz"
-          tar xzf *linux_x86_64.tar.gz ipsw
+          gh release download -R blacktop/ipsw -p "ipsw_*_linux_x86_64.tar.gz"
+          tar xzf ipsw_*_linux_x86_64.tar.gz ipsw
           ./ipsw download ipsw --device iPhone12,1 --build 24B119 --kernel --confirm
           KC=$(find . -name "kernelcache*" -type f | head -1)
           cp "$KC" kernelcache

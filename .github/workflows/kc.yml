@@ -7,8 +7,8 @@ jobs:
       - name: Extract kernelcache
         run: |
           set -euo pipefail
-          brew install blacktop/tap/ipsw
-          ipsw download ipsw --device iPhone12,1 --build 24B119 --kernel --confirm
+          go install github.com /blacktop/ipsw/cmd/ipsw@latest
+          "$(go env GOPATH)/bin/ipsw" download ipsw --device iPhone12,1 --build 24B119 --kernel --confirm
           KC=$(find . -name "kernelcache*" -type f | head -1)
           cp "$KC" kernelcache
           ls -lh kernelcache

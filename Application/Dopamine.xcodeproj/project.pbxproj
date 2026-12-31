@@ -274,6 +274,7 @@
 		7E0000000000000000000060 /* Terminus.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 7E0000000000000000000001 /* Terminus.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		7E0000000000000000000061 /* read_template.hwx in Resources */ = {isa = PBXBuildFile; fileRef = 7E000000000000000000002B /* read_template.hwx */; };
 		7E0000000000000000000062 /* read_h12_template.hwx in Resources */ = {isa = PBXBuildFile; fileRef = 7E000000000000000000002C /* read_h12_template.hwx */; };
+		7E0000000000000000000077 /* read_h13_template.hwx in Resources */ = {isa = PBXBuildFile; fileRef = 7E0000000000000000000076 /* read_h13_template.hwx */; };
 		7E0000000000000000000063 /* write_max_template.hwx in Resources */ = {isa = PBXBuildFile; fileRef = 7E000000000000000000002D /* write_max_template.hwx */; };
 		7E0000000000000000000064 /* write_exact6_template.hwx in Resources */ = {isa = PBXBuildFile; fileRef = 7E000000000000000000002E /* write_exact6_template.hwx */; };
 		7E0000000000000000000065 /* zero_template.hwx in Resources */ = {isa = PBXBuildFile; fileRef = 7E000000000000000000002F /* zero_template.hwx */; };
@@ -768,6 +769,7 @@
 		7E000000000000000000002A /* partial_private.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "third_party/partial/include/partial_private.h"; sourceTree = "<group>"; };
 		7E000000000000000000002B /* read_template.hwx */ = {isa = PBXFileReference; lastKnownFileType = file; path = "resources/read_template.hwx"; sourceTree = "<group>"; };
 		7E000000000000000000002C /* read_h12_template.hwx */ = {isa = PBXFileReference; lastKnownFileType = file; path = "resources/read_h12_template.hwx"; sourceTree = "<group>"; };
+		7E0000000000000000000076 /* read_h13_template.hwx */ = {isa = PBXFileReference; lastKnownFileType = file; path = "resources/read_h13_template.hwx"; sourceTree = "<group>"; };
 		7E000000000000000000002D /* write_max_template.hwx */ = {isa = PBXFileReference; lastKnownFileType = file; path = "resources/write_max_template.hwx"; sourceTree = "<group>"; };
 		7E000000000000000000002E /* write_exact6_template.hwx */ = {isa = PBXFileReference; lastKnownFileType = file; path = "resources/write_exact6_template.hwx"; sourceTree = "<group>"; };
 		7E000000000000000000002F /* zero_template.hwx */ = {isa = PBXFileReference; lastKnownFileType = file; path = "resources/zero_template.hwx"; sourceTree = "<group>"; };
@@ -1585,6 +1587,7 @@
 				7E000000000000000000002A /* partial_private.h */,
 				7E000000000000000000002B /* read_template.hwx */,
 				7E000000000000000000002C /* read_h12_template.hwx */,
+				7E0000000000000000000076 /* read_h13_template.hwx */,
 				7E000000000000000000002D /* write_max_template.hwx */,
 				7E000000000000000000002E /* write_exact6_template.hwx */,
 				7E000000000000000000002F /* zero_template.hwx */,
@@ -2195,6 +2198,7 @@
 			files = (
 				7E0000000000000000000061 /* read_template.hwx in Resources */,
 				7E0000000000000000000062 /* read_h12_template.hwx in Resources */,
+				7E0000000000000000000077 /* read_h13_template.hwx in Resources */,
 				7E0000000000000000000063 /* write_max_template.hwx in Resources */,
 				7E0000000000000000000064 /* write_exact6_template.hwx in Resources */,
 				7E0000000000000000000065 /* zero_template.hwx in Resources */,

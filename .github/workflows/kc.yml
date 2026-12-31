@@ -1,0 +1,15 @@
+name: Get Kernelcache
+on: workflow_dispatch
+jobs:
+  kc:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Extract kernelcache
+        run: |
+          curl -sL https://github.com | tar xz ipsw
+          ./ipsw extract --kernel "СЮДА_ВСТАВЬ_СКОПИРОВАННУЮ_ССЫЛКУ_С_IPSW_ME"
+          mv */kernelcache.release.iphone12b kernelcache
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kernelcache
+          path: kernelcache
